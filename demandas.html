@@ -1,0 +1,973 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Gestão de Demandas</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#000;--surf:#1C1C1E;--surf2:#2C2C2E;--surf3:#3A3A3C;
+  --bord:rgba(255,255,255,.1);--bord2:rgba(255,255,255,.18);
+  --tx:#fff;--txs:rgba(235,235,245,.6);--txt:rgba(235,235,245,.26);
+  --acc:#0A84FF;--grn:#30D158;--org:#FF9F0A;--red:#FF453A;--pur:#BF5AF2;
+  --sep:rgba(84,84,88,.4);--hdr:rgba(14,14,16,.94);
+  --pg:rgba(48,209,88,.13);--po:rgba(255,159,10,.13);--pb:rgba(10,132,255,.13);
+  --lf:invert(1) brightness(1.9);
+}
+.light{
+  --bg:#F2F2F7;--surf:#fff;--surf2:#F2F2F7;--surf3:#E5E5EA;
+  --bord:rgba(0,0,0,.08);--bord2:rgba(0,0,0,.15);
+  --tx:#000;--txs:rgba(60,60,67,.55);--txt:rgba(60,60,67,.28);
+  --acc:#007AFF;--grn:#34C759;--org:#FF9500;--red:#FF3B30;--pur:#AF52DE;
+  --sep:rgba(60,60,67,.14);--hdr:rgba(246,246,250,.94);
+  --pg:rgba(52,199,89,.1);--po:rgba(255,149,0,.1);--pb:rgba(0,122,255,.08);
+  --lf:none;
+}
+body{background:var(--bg);font-family:-apple-system,'SF Pro Text',BlinkMacSystemFont,'Helvetica Neue',sans-serif;min-height:100vh;transition:background .3s;color:var(--tx)}
+
+/* ── header ── */
+.hdr{position:sticky;top:0;z-index:100;background:var(--hdr);border-bottom:.5px solid var(--bord);padding:20px 24px 16px;backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px)}
+.hdr-inner{max-width:840px;margin:0 auto}
+.logo-strip{display:flex;align-items:center;gap:46px;margin-bottom:50px;filter:var(--lf);overflow-x:auto;padding-bottom:2px}
+.logo-strip svg{display:block;flex-shrink:0}
+.ldiv{width:.5px;height:18px;background:var(--sep);flex-shrink:0;filter:none}
+.hdr-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+
+/* editable title */
+.title-wrap{display:flex;align-items:center;gap:7px}
+.title-display{font-size:20px;font-weight:700;color:var(--tx);letter-spacing:-.025em;line-height:1.1;cursor:default}
+.title-input{font-size:20px;font-weight:700;color:var(--tx);letter-spacing:-.025em;background:transparent;border:none;border-bottom:1.5px solid var(--acc);outline:none;font-family:inherit;width:220px;display:none}
+.icon-btn{background:none;border:none;cursor:pointer;color:var(--txt);padding:3px;border-radius:5px;display:flex;align-items:center;justify-content:center;transition:color .15s}
+.icon-btn:hover{color:var(--txs)}
+.sub{font-size:12px;color:var(--txs);margin-top:3px}
+
+/* header buttons */
+.hdr-btns{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.pill-btn{display:flex;align-items:center;gap:5px;background:var(--surf);border:.5px solid var(--bord);border-radius:20px;padding:7px 13px;font-size:12px;font-weight:500;color:var(--txs);cursor:pointer;font-family:inherit;transition:all .2s;white-space:nowrap}
+.pill-btn:hover{background:var(--surf2)}
+.pill-btn.on{background:var(--pb);border-color:var(--acc);color:var(--acc)}
+.btn-acc{background:var(--acc);border:none;border-radius:20px;padding:7px 16px;font-size:12px;font-weight:600;color:#fff;cursor:pointer;font-family:inherit}
+.btn-i{background:var(--surf);border:.5px solid var(--bord);border-radius:50%;width:30px;height:30px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--pur);flex-shrink:0;transition:background .15s}
+.btn-i:hover{background:var(--surf2)}
+
+/* ── body ── */
+.body{max-width:840px;margin:0 auto;padding:20px 24px 60px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:20px}
+.sc{background:var(--surf);border-radius:13px;padding:12px 14px;border:.5px solid var(--bord)}
+.sl{font-size:10px;color:var(--txt);margin-bottom:3px;font-weight:500;letter-spacing:.03em;text-transform:uppercase}
+.sv{font-size:24px;font-weight:700;letter-spacing:-.03em;line-height:1}
+
+/* ── filter bar ── */
+.filter-bar{margin-bottom:16px}
+.filter-row{display:flex;align-items:center;gap:8px;margin-bottom:8px;min-height:34px;flex-wrap:nowrap}
+
+/* bubble group: label + divider + pills in one rounded container */
+.fgroup{display:inline-flex;align-items:center;background:var(--surf);border:.5px solid var(--bord);
+  border-radius:20px;height:32px;overflow:hidden;flex-shrink:0;
+  transition:border-color .2s}
+.fgroup:hover{border-color:var(--bord2)}
+.fgroup.has-sel{border-color:var(--acc)}
+.fgroup-label{display:flex;align-items:center;gap:5px;background:none;border:none;
+  padding:0 4px 0 13px;height:100%;font-size:12px;font-weight:700;color:var(--tx);
+  cursor:pointer;font-family:inherit;white-space:nowrap;flex-shrink:0;letter-spacing:.01em}
+.fgroup-label:hover{color:var(--txs)}
+.fgroup-arr{transition:transform .22s cubic-bezier(.4,0,.2,1);color:var(--txt);flex-shrink:0;display:flex;align-items:center}
+.fgroup.closed .fgroup-arr{transform:rotate(-90deg)}
+/* vertical divider between label and pills */
+.fgroup-div{width:.5px;height:16px;background:var(--sep);flex-shrink:0;
+  transition:opacity .2s,width .2s;margin:0 2px}
+.fgroup.closed .fgroup-div{width:0;margin:0;opacity:0}
+/* pills track — slides in/out */
+.fpills{display:flex;align-items:center;gap:4px;padding:0;
+  max-width:800px;overflow:hidden;
+  transition:max-width .32s cubic-bezier(.4,0,.2,1),
+             padding .28s cubic-bezier(.4,0,.2,1),
+             opacity .18s ease}
+.fpills.closed{max-width:0;padding:0;opacity:0;pointer-events:none}
+.fpills:not(.closed){padding:0 8px 0 4px;opacity:1}
+/* individual pill */
+.fp{background:var(--surf2);border:.5px solid var(--bord);border-radius:16px;
+  padding:4px 10px;font-size:11.5px;font-weight:500;color:var(--txs);
+  cursor:pointer;font-family:inherit;white-space:nowrap;
+  display:flex;align-items:center;gap:4px;flex-shrink:0;
+  transition:background .12s,border-color .12s,color .12s,
+             opacity .15s ease,transform .15s ease}
+.fp.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.fp:hover:not(.on){background:var(--surf3);border-color:var(--bord2);color:var(--tx)}
+/* stagger in */
+.fpills:not(.closed) .fp:nth-child(1){transition-delay:.03s}
+.fpills:not(.closed) .fp:nth-child(2){transition-delay:.06s}
+.fpills:not(.closed) .fp:nth-child(3){transition-delay:.09s}
+.fpills:not(.closed) .fp:nth-child(4){transition-delay:.12s}
+.fpills:not(.closed) .fp:nth-child(5){transition-delay:.15s}
+.fpills:not(.closed) .fp:nth-child(6){transition-delay:.18s}
+.fpills:not(.closed) .fp:nth-child(7){transition-delay:.21s}
+.fpills:not(.closed) .fp:nth-child(8){transition-delay:.24s}
+/* active chip shown when collapsed + something selected */
+.sel-chip{display:flex;align-items:center;gap:5px;background:var(--acc);border:none;
+  border-radius:20px;padding:5px 10px;font-size:12px;font-weight:500;color:#fff;
+  cursor:default;white-space:nowrap;flex-shrink:0;
+  animation:chipIn .18s ease both}
+@keyframes chipIn{from{opacity:0;transform:scale(.88)}to{opacity:1;transform:none}}
+.chip-clear{background:rgba(255,255,255,.22);border:none;border-radius:50%;width:16px;height:16px;
+  display:inline-flex;align-items:center;justify-content:center;cursor:pointer;
+  font-size:11px;color:#fff;line-height:1;padding:0;flex-shrink:0}
+.chip-clear:hover{background:rgba(255,255,255,.35)}
+
+/* search icon + expanding input */
+.search-wrap{display:flex;align-items:center;flex-shrink:0;margin-left:auto;
+  background:var(--surf);border:.5px solid var(--bord);border-radius:20px;
+  height:32px;overflow:hidden;
+  transition:width .28s cubic-bezier(.4,0,.2,1),border-color .2s;
+  width:32px}
+.search-wrap.open{width:200px;border-color:var(--acc)}
+.search-icon-btn{width:32px;height:32px;flex-shrink:0;background:none;border:none;
+  display:flex;align-items:center;justify-content:center;cursor:pointer;
+  color:var(--txs);transition:color .15s}
+.search-icon-btn:hover{color:var(--tx)}
+.search-wrap.open .search-icon-btn{color:var(--acc)}
+.search-inp{flex:1;min-width:0;border:none;background:transparent;color:var(--tx);
+  font-size:12px;font-family:inherit;outline:none;padding:0 12px 0 0;
+  opacity:0;pointer-events:none;transition:opacity .18s ease .05s}
+.search-wrap.open .search-inp{opacity:1;pointer-events:auto}
+.search-inp::placeholder{color:var(--txt)}
+
+/* ── category section ── */
+.cat-sec{margin-bottom:22px}
+.cat-hdr{display:flex;align-items:center;gap:8px;margin-bottom:10px;cursor:pointer;user-select:none}
+.cat-hdr:hover .cat-arrow{color:var(--txs)}
+.cat-lbl{font-size:12px;font-weight:600;color:var(--tx)}
+.cat-cnt{font-size:11px;color:var(--txt)}
+.cat-line{flex:1;height:.5px;background:var(--sep)}
+.cat-arrow{color:var(--txt);transition:transform .2s;flex-shrink:0;display:flex;align-items:center}
+.cat-arrow.open{transform:rotate(0deg)}
+.cat-arrow.closed{transform:rotate(-90deg)}
+.cat-body{overflow:hidden;transition:opacity .2s}
+.cat-body.collapsed{display:none}
+
+/* ── task cards ── */
+.card{background:var(--surf);border:.5px solid var(--bord);border-radius:14px;padding:16px 18px;margin-bottom:8px;transition:opacity .2s}
+.card.done-card{opacity:.5}
+.card-row{display:flex;align-items:flex-start;gap:12px}
+.chk{width:21px;height:21px;border-radius:6px;flex-shrink:0;margin-top:2px;border:1.5px solid var(--org);background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;transition:all .15s}
+.chk.s-done{border-color:var(--grn)!important;background:var(--grn)}
+.chk.s-prog{border-color:var(--acc)!important}
+.chk-dot{width:7px;height:7px;border-radius:2px;background:var(--acc)}
+.card-body{flex:1;min-width:0}
+.title-row{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:6px}
+.card-title{font-size:14px;font-weight:500;color:var(--tx);letter-spacing:-.01em;line-height:1.3}
+.done-card .card-title{text-decoration:line-through;color:var(--txt)}
+.spill{font-size:11px;font-weight:500;padding:2px 8px;border-radius:20px;flex-shrink:0}
+.sp-pend{color:var(--org);background:var(--po)}
+.sp-prog{color:var(--acc);background:var(--pb)}
+.sp-done{color:var(--grn);background:var(--pg)}
+.card-desc{font-size:12px;color:var(--txs);line-height:1.5;margin-bottom:10px}
+.card-meta{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:2px}
+.avatars{display:flex;align-items:center}
+.av{border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-weight:600;color:#fff;flex-shrink:0;font-size:8px;margin-left:-5px;border:1.5px solid var(--surf);overflow:hidden;cursor:pointer}
+.av:first-child{margin-left:0}
+.av img{width:100%;height:100%;object-fit:cover}
+.resp-names{font-size:12px;color:var(--txs);margin-left:4px}
+.card-acts{display:flex;gap:1px;flex-shrink:0;margin-top:-2px}
+.act{background:none;border:none;cursor:pointer;padding:5px 6px;border-radius:7px;color:var(--txt);display:flex;align-items:center;justify-content:center;transition:color .15s}
+.act:hover{color:var(--txs)}
+
+/* ── modals ── */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:200;display:flex;align-items:center;justify-content:center;padding:20px}
+.overlay.hidden{display:none}
+.modal{background:var(--surf);border-radius:18px;padding:24px 22px;width:100%;max-width:460px;border:.5px solid var(--bord2);box-shadow:0 24px 60px rgba(0,0,0,.35);max-height:90vh;overflow-y:auto}
+.modal h2{font-size:18px;font-weight:700;color:var(--tx);letter-spacing:-.02em;margin-bottom:18px}
+.field{margin-bottom:14px}
+.field label{display:block;font-size:12px;font-weight:500;color:var(--txs);margin-bottom:5px}
+.field input,.field select,.field textarea{width:100%;background:var(--surf2);border:1px solid var(--bord);border-radius:10px;padding:10px 13px;color:var(--tx);font-size:14px;font-family:inherit;outline:none}
+.field textarea{resize:vertical}
+.modal-btns{display:flex;gap:9px;margin-top:20px}
+.btn-cancel{flex:1;background:var(--surf2);border:.5px solid var(--bord);border-radius:12px;padding:12px;font-size:14px;font-weight:500;color:var(--txs);cursor:pointer;font-family:inherit}
+.btn-save{flex:2;background:var(--acc);border:none;border-radius:12px;padding:12px;font-size:14px;font-weight:600;color:#fff;cursor:pointer;font-family:inherit}
+
+/* multi-select */
+.multi-wrap{background:var(--surf2);border:1px solid var(--bord);border-radius:10px;padding:8px 10px;min-height:44px;display:flex;flex-wrap:wrap;gap:6px;cursor:pointer}
+.chip{display:flex;align-items:center;gap:4px;background:var(--pb);border-radius:20px;padding:3px 9px;font-size:12px;font-weight:500;color:var(--acc)}
+.chip-x{background:none;border:none;color:var(--acc);cursor:pointer;font-size:14px;line-height:1;padding:0 0 0 2px}
+.multi-dropdown{background:var(--surf2);border:1px solid var(--bord2);border-radius:10px;margin-top:4px;overflow:hidden;display:none}
+.multi-dropdown.open{display:block}
+.mopt{padding:10px 14px;cursor:pointer;font-size:13px;color:var(--tx);display:flex;align-items:center;gap:8px;transition:background .1s}
+.mopt:hover{background:var(--surf3)}
+.mopt.sel{color:var(--acc)}
+.mopt-check{width:16px;height:16px;border-radius:4px;border:1.5px solid var(--bord2);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.mopt.sel .mopt-check{background:var(--acc);border-color:var(--acc)}
+
+/* team list */
+.team-item{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.team-item input{flex:1;background:var(--surf2);border:1px solid var(--bord);border-radius:8px;padding:8px 12px;color:var(--tx);font-size:13px;font-family:inherit;outline:none}
+.team-del{background:none;border:none;cursor:pointer;color:var(--red);font-size:20px;line-height:1;padding:0 4px;flex-shrink:0}
+.btn-add-member{width:100%;background:var(--surf2);border:.5px solid var(--bord);border-radius:10px;padding:10px;font-size:13px;font-weight:500;color:var(--txs);cursor:pointer;font-family:inherit;margin-bottom:4px}
+
+/* avatar editor */
+.av-preview-wrap{display:flex;justify-content:center;margin-bottom:20px}
+.av-preview-lg{width:72px;height:72px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:700;color:#fff;overflow:hidden;transition:background .2s}
+.color-swatches{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.swatch{width:28px;height:28px;border-radius:50%;cursor:pointer;border:2px solid transparent;transition:transform .15s,border-color .15s;flex-shrink:0}
+.swatch:hover{transform:scale(1.12)}
+.swatch.active{border-color:var(--tx);transform:scale(1.12)}
+.upload-svg-row{display:flex;gap:8px}
+.btn-upload{flex:1;background:var(--surf2);border:.5px solid var(--bord);border-radius:10px;padding:10px;font-size:13px;font-weight:500;color:var(--txs);cursor:pointer;font-family:inherit}
+.btn-remove-svg{background:rgba(255,69,58,.12);border:.5px solid rgba(255,69,58,.2);border-radius:10px;padding:10px 14px;font-size:13px;font-weight:500;color:var(--red);cursor:pointer;font-family:inherit}
+
+/* tutorial */
+.tut-step{display:flex;gap:14px;margin-bottom:20px}
+.tut-num{width:28px;height:28px;border-radius:50%;background:var(--acc);color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex-shrink:0;margin-top:1px}
+.tut-body h3{font-size:14px;font-weight:600;color:var(--tx);margin-bottom:4px}
+.tut-body p{font-size:13px;color:var(--txs);line-height:1.55}
+.tut-body code{background:var(--surf2);border:.5px solid var(--bord);border-radius:6px;padding:2px 7px;font-size:12px;color:var(--acc);font-family:'SF Mono',monospace}
+.tut-sep{height:.5px;background:var(--bord);margin:20px 0}
+.tut-note{background:var(--surf2);border:.5px solid var(--bord);border-radius:10px;padding:12px 14px;font-size:12px;color:var(--txs);line-height:1.6}
+
+/* ── log modal ── */
+.log-list{max-height:400px;overflow-y:auto;margin-bottom:4px}
+.log-entry{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:.5px solid var(--bord)}
+.log-entry:last-child{border-bottom:none}
+.log-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;margin-top:5px}
+.log-msg{font-size:13px;color:var(--txs);line-height:1.45;flex:1}
+.log-ts{font-size:11px;color:var(--txt);white-space:nowrap;flex-shrink:0;padding-top:1px}
+.log-empty{text-align:center;padding:40px 0;color:var(--txt);font-size:13px}
+.log-clear{background:none;border:none;cursor:pointer;font-size:11px;color:var(--txt);
+  font-family:inherit;padding:6px 0;opacity:.5;transition:opacity .15s;display:block;margin:0 auto}
+.log-clear:hover{opacity:1;color:var(--red)}
+
+@media(max-width:520px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.logo-strip{gap:28px}}
+</style>
+</head>
+<body>
+
+<!-- ═══ HEADER ═══ -->
+<div class="hdr">
+  <div class="hdr-inner">
+
+    <div class="logo-strip">
+      <!-- naSala -->
+      <svg viewBox="100 30 970 380" height="18" xmlns="http://www.w3.org/2000/svg"><path d="M573.5,269.15c-.78,2.93,0,5.18,1.62,7.22,3.17,3.99,7.47,5.71,12.4,5.91,16.68.66,31.32-16.26,29.16-33.19-2.37-18.55-10.03-35.13-18.57-51.38-3.74-7.11-8.08-13.89-12.08-20.87-1.21-2.11-2.08-2.68-4.02-.48-35.48,40.14-71.72,79.57-109.27,117.79-22.3,22.7-44.85,45.13-69.7,65.08-7.55,6.07-15.28,11.97-24.65,15.16-3.08,1.05-6.2,1.45-9.42,1.27-6.57-.36-10.77-5.79-9.48-12.25,1.28-6.39,6.76-11.7,13.2-12.84,3.56-.63,5.76,1.03,6.79,4.22,2.19,6.8,3.61,7.92,10.58,2.91,8.09-5.82,15.29-12.69,22.4-19.62,35.75-34.85,69.57-71.54,103.16-108.45,18.54-20.37,36.93-40.89,55.41-61.32,3.96-4.38,4-4.37,1.1-9.49-10.62-18.76-20.16-38.02-26.5-58.7-2.88-9.41-5.2-18.96-4.63-28.9.53-9.16,3.28-17.21,12.27-21.66,5.75-2.84,9.47-2.4,14.27,1.85,5.64,5,9.75,11.22,13.82,17.47,6.96,10.7,13.18,21.89,21.45,31.7,1.99,2.36,4.16,4.52,6.64,6.37,7.58,5.65,14.62,4.73,20.3-2.9,5.13-6.9,7.23-15.1,9.11-23.28,2.33-10.13,4.28-20.34,6.49-30.49,1.35-6.2,3.84-11.94,8.04-16.78,6.23-7.2,13.17-9.26,19.69-5.98,7.68,3.87,11.13,11.58,9.09,20.65-2.38,10.61-8.1,19.61-14.11,28.41-13.52,19.76-29.49,37.55-45.37,55.39-8.96,10.07-17.88,20.17-26.94,30.15-1.79,1.97-1.73,3.39-.36,5.53,12.41,19.36,23.41,39.44,30.79,61.33,2.73,8.09,4.73,16.38,5.16,24.92,1.06,20.94-13.07,38.61-34.65,43.6-8.5,1.97-16.89,1.9-25.05-1.52-7.71-3.23-12.47-8.95-13.5-17.28-1.02-8.28,2.5-14.77,9.08-19.58,5.17-3.77,10.94-6.08,17.49-5.89,2.53.08,4.92.7,7.06,2.08,5.09,3.28,5.64,9.44,1.25,13.57-5.17,4.86-12.4,5.04-19.5.26ZM555.45,81.99c.3,2.01.56,5.08,1.25,8.05,5.11,21.94,16.05,41.28,27.18,60.53,1,1.72,1.97,1.73,3.25.29,7.76-8.75,15.54-17.48,23.34-26.2,1.05-1.18,1.07-1.86-.54-2.58-10.58-4.7-17.89-12.92-23.91-22.47-4.47-7.09-8.8-14.28-13.31-21.36-2.16-3.39-4.63-6.57-7.78-9.15-2.01-1.65-3.77-1.49-5.58.38-3.13,3.23-3.7,7.25-3.9,12.51ZM647.56,87c8.57-12.86,17.31-25.61,22.16-40.48.47-1.43.5-3.02.56-4.55.07-1.59-.25-3.15-1.98-3.81-1.63-.62-2.99.05-4.21,1.13-1.89,1.68-3.2,3.77-4.31,6.01-6.51,13.16-9.33,27.42-12.23,41.69Z"/><path d="M162.76,254.55c4.47-3.12,8.61-6.04,12.78-8.92,14.01-9.7,28.22-19.08,43.19-27.24,5.82-3.17,11.72-6.2,18.22-7.76,6.62-1.59,11.67,1.57,13.32,8.22,1.77,7.12-.03,14.09-.96,21.09-1.04,7.89-1.17,15.81.32,23.64,2.41,12.68,9.92,17.56,22.58,14.84,10.08-2.16,19.27-6.41,27.64-12.39,21.91-15.64,44.71-29.73,69.89-39.59,9.29-3.64,18.86-6.17,28.83-7.09,2.86-.26,5.66,0,8.47.51,7.62,1.38,10.87,6.38,9.02,13.93-1.06,4.34-3.26,8.11-6.11,11.49-1.46,1.73-2.1,3.6-2.12,5.83-.03,4.37-.07,8.73.73,13.07,1.81,9.83,7.41,16.08,17.05,18.79,5.17,1.45,10.47,1.54,15.9,2.07-7.08,5.22-14.92,7.98-23.74,6.56-14.79-2.39-21.95-11.59-25.45-32.08-1.5-.27-2.25,1.01-3.23,1.69-23.37,16.18-49.03,26.91-76.89,32.44-4.2.83-8.52.77-12.73.23-4.63-.59-8.73-2.42-10.44-7.32-.89-2.56-2.27-.84-3.31-.37-7.45,3.4-15.06,6.2-23.2,7.52-11.53,1.87-21.18-2.74-26.67-13.06-4.49-8.44-5.89-17.68-6.43-27.04-.49-8.62-.21-17.25,1.03-25.82.06-.44-.05-.9-.07-1.27-.94-.42-1.53.05-2.12.42-16.73,10.5-33.57,20.84-49.1,33.1-8.42,6.65-14.95,15.1-21.94,23.12-4.25,4.88-9.44,7.81-16.16,7.32-4.87-.35-6.99-2.6-6.95-7.51.03-5.21,1.94-9.98,3.97-14.61,6.58-15.06,13.47-29.98,20.05-45.03,2.51-5.73,4.86-11.56,6.18-17.71.85-3.93-.81-5.47-4.64-4.17-5.41,1.83-10.3,4.75-15.15,7.71-20.13,12.28-39.36,25.8-56.98,41.53-2.3,2.05-4.47,4.21-6.42,6.61-1.39,1.7-1.51,3.13.37,4.49.1.07.18.15.27.23,1.8,1.79,4.63,3.19,3.83,6.27-.81,3.08-3.94,3.54-6.5,4.22-3.76,1-7.58,1.94-11.54,1.6-5.94-.5-8.56-4.49-6.7-10.17,1.1-3.34,3.1-6.17,5.77-8.37,27.6-22.7,55.84-44.54,86.39-63.21,4.54-2.78,9.36-5.05,14.44-6.73,2.88-.95,5.75-1.29,8.7-.41,3.19.96,5.27,2.9,6.08,6.26,1.16,4.8.42,9.41-1.07,13.95-5.04,15.41-11.43,30.3-17.63,45.26-.43,1.04-1.31,1.98-.79,3.85ZM320.64,277.51c1.38-.2,3.29-.31,5.1-.78,23.1-5.91,43.86-16.57,62.64-31.15,1.84-1.43,3.45-3.25,4.87-5.11,3.43-4.48,2.52-6.95-2.88-8.33-5.03-1.28-9.88-.21-14.6,1.35-15.97,5.29-29.96,14.38-43.98,23.36-5.57,3.57-10.79,7.67-15.17,12.69-1.5,1.72-3.73,3.55-2.56,6.1,1.14,2.48,3.91,1.58,6.57,1.86Z"/><path d="M788.22,232.36c-.11-.33-.36-.67-.3-.94,1.5-7.13-3.02-10.57-11.19-11.1-9.77-.64-18.97,2.13-27.99,5.45-20.67,7.6-39.6,18.5-57.7,30.9-8.39,5.75-16.65,11.72-23.62,19.21-1.47,1.58-4.2,3.41-2.85,5.52,1.5,2.35,4.38.55,6.44-.25,13.49-5.24,25.95-12.54,38.69-19.3,14.2-7.53,27.42-16.84,42.3-23.12,4.03-1.7,8.1-3.31,12.38-4.31,1.87-.44,3.76-.54,5.64-.31,4.07.51,5.96,3.28,5.05,7.27-.96,4.24-3.33,7.8-5.54,11.43-3.56,5.85-7.77,11.32-10.74,17.53-1.49,3.12-3.31,6.61-.73,9.62,2.52,2.94,6.33,2.67,9.94,1.78,5.66-1.41,10.93-3.84,16.15-6.34,17.83-8.56,34.78-18.68,51.8-28.7,2.5-1.47,2.99-3.79,3.71-6.13,5.3-17.3,10.93-34.5,19.23-50.65,8.25-16.05,17.83-31.23,31.07-43.75,6.87-6.49,14.53-11.74,23.97-13.85,5.66-1.26,11.28-1.08,16.77.8,7.58,2.59,10.77,8.24,9.2,16.08-1.44,7.21-4.92,13.51-8.84,19.6-8.69,13.48-19.23,25.46-30.26,37.02-13.88,14.55-28.34,28.51-43.6,41.63-2.08,1.79-3.31,3.83-3.77,6.56-3.52,20.67,2.55,37.76,18.92,51.04,3.25,2.63,7.09,4.1,11.08,5.43-3.32.95-6.65.79-9.94.29-16.86-2.56-27.19-12.76-32.75-28.33-2.28-6.37-3.62-12.96-3.85-19.75-.03-.91.4-2.13-.51-2.63-1.12-.62-1.93.57-2.76,1.12-14.53,9.58-29.49,18.42-45.49,25.36-8.48,3.68-17.14,6.74-26.41,7.84-3.61.43-7.11.15-10.54-.72-7.38-1.87-11.26-7.82-10.43-15.47.91-8.39,4.15-15.96,8.03-23.31.66-1.25,1.36-2.47,2.15-3.92-1.41-.2-2.11.69-2.93,1.19-22.52,13.76-45.25,27.1-69.97,36.65-6.85,2.65-13.86,4.74-21.19,5.64-3.49.43-6.88.16-10.08-1.24-5.07-2.22-6.11-5.95-2.95-10.48,3.89-5.58,8.82-10.18,13.99-14.53,27.73-23.33,57.93-42.54,92.42-54.33,12.05-4.12,24.43-6.58,37.27-3.93,2.1.43,4.13,1.06,5.96,2.19,3.62,2.24,4.74,5.36,3.41,9.42-1.29,3.94-5.25,8.94-8.62,10.82ZM859.64,229.68c.92.22,1.25-.37,1.64-.74,19.25-18.54,37.94-37.59,54.03-59.01,3.62-4.81,7.01-9.83,8.96-15.62,1.74-5.16.18-7.66-5.19-8.35-1.26-.16-2.6-.02-3.86.22-8.58,1.59-14.42,7.29-19.72,13.58-9.6,11.39-16.51,24.45-22.78,37.85-4.89,10.46-9.37,21.09-13.09,32.07Z"/><path d="M1004.17,253.92c-11.25,6.5-22.06,12.59-33.17,18.09-16.22,8.03-32.6,15.69-50.25,20.18-5.64,1.44-11.35,2.19-17.2,1.92-2.66-.12-5.13-.74-7.5-1.89-7.17-3.5-8.92-9.1-4.91-16.05,3.61-6.27,8.9-11.02,14.54-15.36,20.71-15.92,43.84-27.4,68.08-36.82,9.93-3.86,20.05-7.18,30.63-8.72,7.32-1.06,14.64-.83,21.69,1.8,7.53,2.81,10.05,8.21,7.41,15.76-1.59,4.54-4.38,8.34-7.39,12.01-5.56,6.79-4.73,15.07,2.18,20.59,6.61,5.28,14.52,7.27,22.69,8.31,13.45,1.71,26.88.52,40.32-.54,19.32-1.52,38.5-4.15,57.66-6.99,21.75-3.22,43.24-7.78,64.69-12.56,7.29-1.62,14.66-2.55,22.15-1.89,1.17.1,2.35.27,3.49.56,2.96.76,5.79,1.85,6.17,5.43.38,3.66-1.7,6.01-4.7,7.65-2.78,1.53-6.01,2.5-8.9,1.43-12.67-4.67-24.86-.8-37.32,1.13-33.95,5.27-67.66,12.18-101.84,15.95-13.74,1.51-27.52,2.73-41.38,2.24-6.15-.22-12.28-.81-18.24-2.38-15.4-4.06-26.29-12.65-28.89-29.88ZM914.12,284.61c3.37-.03,6.55-.95,9.66-2.09,27.36-10.03,52.8-23.67,76.28-40.91,2.27-1.67,4.36-3.63,6.34-5.65,1.36-1.39,3.23-3.05,2.33-5.18-.89-2.11-3.32-1.88-5.31-2-3.46-.2-6.85.34-10.18,1.16-25.47,6.3-48.38,18.08-69.88,32.82-5.27,3.61-10.3,7.59-14.01,12.91-1.37,1.97-2.56,4.14-1.15,6.57,1.31,2.26,3.6,2.42,5.92,2.36Z"/></svg>
+      <div class="ldiv"></div>
+      <!-- NSco. -->
+      <svg viewBox="1520 30 490 345" height="15" xmlns="http://www.w3.org/2000/svg"><path d="M1995.77,363.78h-473.29V37.93h473.29v325.85ZM1533.84,352.41h450.56V49.3h-450.56v303.12Z"/><polygon points="1608.3 321.72 1584.44 187.55 1583.75 187.55 1583.75 321.72 1555.05 321.72 1555.05 80.01 1593.08 80.01 1614.53 210.03 1614.87 210.03 1614.87 80.01 1646 80.01 1646 321.72 1608.3 321.72"/><path d="M1698.89,177.18v-57.41c0-4.84-.34-8.24-1.03-10.2-.69-1.95-1.96-2.94-3.81-2.94h-.69c-1.85,0-3.11.98-3.81,2.94-.69,1.96-1.03,5.48-1.03,10.55v25.59c0,7.84,1.09,14.76,3.29,20.75,2.19,6,4.95,11.58,8.29,16.77,3.34,5.18,6.92,10.08,10.72,14.7,3.81,4.61,7.37,9.51,10.72,14.7,3.34,5.18,6.11,10.83,8.29,16.94,2.19,6.11,3.29,13.09,3.29,20.92v36.3c0,6.46-.98,12.05-2.93,16.77-1.96,4.73-4.62,8.59-7.96,11.58-3.34,3-7.2,5.19-11.59,6.57-4.37,1.38-8.87,2.08-13.48,2.08h-5.88c-4.62,0-9.11-.69-13.49-2.08-4.38-1.38-8.3-3.57-11.76-6.57-3.46-2.99-6.28-6.85-8.47-11.58-2.2-4.72-3.29-10.31-3.29-16.77v-62.58h31.11v57.4c0,4.84.58,8.3,1.73,10.37,1.15,2.08,2.76,3.11,4.84,3.11h.7c2.08,0,3.63-1.04,4.66-3.11,1.04-2.08,1.55-5.53,1.55-10.37v-25.94c0-7.83-1.09-14.75-3.29-20.75-2.19-5.99-4.95-11.52-8.29-16.6-3.35-5.07-6.92-9.91-10.72-14.53-3.81-4.61-7.38-9.51-10.72-14.7-3.34-5.19-6.11-10.77-8.29-16.77-2.2-5.99-3.29-13.02-3.29-21.09v-36.31c0-6.45,1.03-12.04,3.11-16.77,2.08-4.72,4.84-8.58,8.3-11.58,3.45-2.99,7.32-5.18,11.58-6.57,4.26-1.39,8.7-2.08,13.32-2.08h3.45c4.61,0,9.05.69,13.32,2.08,4.26,1.38,8.06,3.57,11.41,6.57,3.33,3,6.05,6.87,8.13,11.58,2.06,4.73,3.11,10.32,3.11,16.77v62.25h-31.13Z"/><path d="M1810.58,323.8c-4.62,0-9.06-.69-13.32-2.08-4.26-1.38-8.07-3.57-11.41-6.57-3.34-2.99-6.05-6.85-8.13-11.58-2.08-4.72-3.11-10.31-3.11-16.77V114.93c0-6.45,1.03-12.04,3.11-16.77,2.08-4.72,4.78-8.58,8.13-11.58,3.34-2.99,7.15-5.18,11.41-6.57,4.26-1.39,8.7-2.08,13.32-2.08h6.92c4.37,0,8.76.69,13.13,2.08,4.38,1.38,8.25,3.57,11.59,6.57,3.34,3,6.05,6.87,8.13,11.58,2.08,4.73,3.11,10.32,3.11,16.77v62.25h-34.23v-57.41c0-4.84-.34-8.24-1.03-10.2-.69-1.95-1.96-2.94-3.81-2.94h-.69c-1.85,0-3.11.98-3.81,2.94-.69,1.96-1.03,5.48-1.03,10.55v161.48c0,4.84.34,8.3,1.03,10.37.7,2.08,1.95,3.11,3.81,3.11h.69c1.84,0,3.12-1.04,3.81-3.11.69-2.08,1.03-5.53,1.03-10.37v-57.75h34.23v62.93c0,6.46-1.03,12.05-3.11,16.77-2.08,4.73-4.78,8.59-8.13,11.58-3.34,3-7.2,5.19-11.59,6.57-4.37,1.38-8.76,2.08-13.13,2.08h-6.92Z"/><path d="M1937.45,98.14c-2.05-4.66-4.77-8.53-8.07-11.59-3.41-2.96-7.27-5.12-11.59-6.59-4.43-1.36-8.75-2.05-13.19-2.05h-6.93c-4.55,0-8.98.68-13.3,2.05-4.21,1.48-8.07,3.64-11.37,6.59-3.3,3.07-6.02,6.93-8.18,11.59-2.05,4.77-3.07,10.34-3.07,16.82v171.87c0,6.37,1.02,12.05,3.07,16.71,2.16,4.77,4.89,8.64,8.18,11.59,3.3,3.07,7.16,5.23,11.37,6.59,4.32,1.36,8.75,2.05,13.3,2.05h6.93c4.43,0,8.75-.68,13.19-2.05,4.32-1.36,8.18-3.52,11.59-6.59,3.3-2.96,6.02-6.82,8.07-11.59,2.16-4.66,3.18-10.34,3.18-16.71V114.97c0-6.48-1.02-12.05-3.18-16.82ZM1906.31,281.61c0,4.89-.34,8.3-1.02,10.34-.68,2.16-1.93,3.18-3.75,3.18h-.68c-1.82,0-3.18-1.02-3.86-3.18-.68-2.05-1.02-5.46-1.02-10.34V120.08c0-8.98,1.59-13.41,4.89-13.41h.68c3.18,0,4.77,4.43,4.77,13.41v161.52Z"/><path d="M1960.93,297.95c3.15,0,5.9,1.16,8.27,3.47,2.31,2.31,3.47,5.12,3.47,8.41s-1.16,6.1-3.47,8.42c-2.36,2.31-5.17,3.47-8.41,3.47s-6.05-1.16-8.41-3.47c-2.31-2.36-3.47-5.17-3.47-8.42s1.16-6.15,3.47-8.41c2.41-2.31,5.26-3.47,8.56-3.47Z"/></svg>
+      <div class="ldiv"></div>
+      <!-- nSeventos -->
+      <svg viewBox="2390 55 985 325" height="15" xmlns="http://www.w3.org/2000/svg"><path d="M2516.44,272.89s-11.75,6.34-22.57,7.67c-35.25,4.29-25.19-56.58-25.19-56.58,0,0-24.71,14.94-39.55,25.91-19.42,14.35-21,26.71-32.24,27.89-14.18,1.5-6.25-12.62-5.86-15.93,0,0,18.26-39.51,19.05-42.63.78-3.11,6.65-14.35,1.95-15.13-4.69-.79-28.32,14.73-41.12,23.98-12.79,9.25-30.17,23.65-27.94,25.57,2.24,1.92,13.28,8-6.25,10.58-12.01,1.57-11.17-8.08-4.11-14.45,13.39-12.06,51.88-39.41,51.88-39.41,0,0,26.76-19.44,36.04-18.83,7.12.45,8.21,5.08,7.43,12.35-.78,7.28-17.88,46.59-17.88,46.59,0,0,55.81-40.73,67.48-37.93,13.18,3.16,3.51,26.5,5.09,31.65,0,0-2.06,24,12.76,24.96,11.6.76,27.18-8.25,30.7-11.22"/><path d="M2643.91,214.5c5.98,14.56,9.88,29.89,6.59,41.01-9.1,30.76-56.17,33.48-58.72,8.93-1.05-10.23,7.47-18.02,18.14-20.06.62-.19,11.08-1.55,12.53,6.37.72,3.99-3.29,7.88-8.6,8.63-4.33.61-8.24-.99-9.87-3.78-4.09,9.31,14.93,21.83,32.1,2.09,8-9.18,3.7-26.86-3.24-43.21h11.07ZM2580.27,214.5c-41.05,44.66-108.96,116.02-134.06,127.32-22.91,10.33-24.09-14.18-7.98-17.63,6.97-1.49,4.48,8.95,9.37,8.51,9.7-.86,74.77-70.43,118.42-118.21h14.25Z"/><path d="M2636.6,136.52c-6.01-1.98-12.87-6.63-19.38-15.59-6.65-9.14-18.15-33.07-23.65-29.5-17.29,11.25,20.37,70.54,20.37,70.54,0,0,22.96-25.35,22.66-25.45M2664.35,109.84s29.88-42.52,17.48-43.37c-9.47-.64-17.41,43.29-17.48,43.37M2566.02,214.5c22.91-25.07,39.9-44.14,39.9-44.14,0,0-51.93-84.02-15.09-94.87,17.25-5.09,36.94,68.18,58.47,47.93,9.75-9.17,11.73-38.34,15.78-50.32,4.05-11.99,16.13-22.38,26.3-10.46,8.26,9.69-.92,28.32-30.18,62.57-9.21,10.77-40.9,45.83-40.9,45.83,0,0,14.32,20.78,23.62,43.45h-11.07c-8.08-19.04-19.75-36.29-19.75-36.29,0,0-13.4,15.16-32.81,36.29h-14.25Z"/><path d="M2937.89,195.61h49.27v-25.46h-79.55v102.45h79.55v-25.46h-49.27v-13.41h42.19v-24.41h-42.19v-13.71ZM2902.03,170.15h-33.44l-25.46,63.43-25.31-63.43h-33.6l42.63,103.06h32.54l42.63-103.06ZM2732.84,195.61h49.27v-25.46h-79.55v102.45h79.55v-25.46h-49.27v-13.41h42.19v-24.41h-42.19v-13.71Z"/><path d="M3094.58,170.15h-30.43v49.27l-42.64-49.27h-23.65v102.45h30.29v-48.36l42.79,48.36h23.65v-102.45ZM3194.31,196.51v-26.36h-91.3v26.36h30.43v76.09h30.43v-76.09h30.43Z"/><path d="M3250.06,246.38c-14.32,0-24.41-11.6-24.41-25.01s10.09-25.01,24.41-25.01,24.41,11.6,24.41,25.01-10.1,25.01-24.41,25.01M3250.06,167.89c-32.4,0-55.29,23.21-55.29,53.49s22.9,53.49,55.29,53.49,55.29-23.21,55.29-53.49-22.9-53.49-55.29-53.49"/><path d="M3356.87,167.89c-24.85,0-42.18,12.66-42.18,34.35,0,16.43,9.79,25.16,29.98,30.29l17.17,4.22c6.63,1.5,7.99,3.76,7.99,6.33,0,3.76-3.32,6.47-11,6.47-9.79,0-16.27-3.91-17.78-11.45h-30.58c3.16,28.63,27.27,36.76,47.91,36.76,27.42,0,44.9-12.95,44.9-34.2,0-18.38-12.65-25.92-29.98-30.13l-16.73-4.07c-5.57-1.2-8.28-2.86-8.28-6.93,0-4.52,4.36-6.93,10.39-6.93,7.99,0,11.75,4.06,13.11,10.09h30.59c-2.72-29.08-29.38-34.81-45.5-34.81"/></svg>
+      <div class="ldiv"></div>
+      <!-- cidade -->
+      <svg viewBox="3690 148 620 140" height="12" xmlns="http://www.w3.org/2000/svg"><path d="M3718.69,217.27c-3.3-23.19,4.6-39.47,14.37-49.98,1.39-1.49-.1-3.84-2.05-3.25-25.67,7.81-42.49,33.46-38.45,60.8,4.4,30.27,30.01,51.48,60.28,47.08,10.51-1.5,18.75-6.02,24.02-12.43,1.21-1.47-.2-3.62-2.06-3.16-28.14,6.99-52.05-10.45-56.11-39.05"/><path d="M3762.34,196.15c9.51,0,17.16-7.66,17.16-17.07s-7.65-17.07-17.16-17.07-17.07,7.66-17.07,17.07,7.66,17.07,17.07,17.07"/><path d="M3827.04,270.82l.4-.32,7.29-5.96c.91-.74.98-2.11.15-2.94l-6.86-6.86c-.37-.37-.58-.88-.58-1.4v-89.26c0-1.6-1.8-2.55-3.12-1.63l-23.13,16.07c-.53.37-.85.98-.85,1.63v88.69c0,1.1.89,1.99,1.99,1.99h24.72Z"/><path d="M3906.12,162.94c-2-.42-3.23,2.09-1.71,3.44,8.19,7.26,17.87,22.13,17.87,50.97,0,32.53-18.13,45.17-29.49,51.33-1.86,1.01-1.07,3.84,1.04,3.73,27.37-1.35,59.15-10.57,59.15-55.06,0-29.6-26.21-50.1-46.87-54.42"/><path d="M4075.08,161.98l-.4.32-8.42,6.89c-.3.25-.33.7-.05.98l8.28,8.28c.12.12.19.29.19.47v92.34c0,.53.6.85,1.04.54l25.78-17.91c.18-.12.28-.33.28-.54v-90.71c0-.37-.3-.66-.66-.66h-26.05Z"/><path d="M4114.61,162.2c-.68-.05-.98.83-.42,1.21,8.61,5.76,21.7,20.4,21.7,53.95,0,38.12-24.89,48.93-34.62,54-.62.32-.38,1.26.32,1.25,28.46-.38,65-7.53,65-55.24,0-32.12-30.85-53.52-52-55.16"/><path d="M4251.29,270.56v-20.7c0-1.68-1.96-2.6-3.26-1.53l-24.83,20.7c-1.43,1.19-.59,3.51,1.27,3.51h24.83c1.1,0,1.99-.89,1.99-1.99"/><path d="M4223.2,165.62l24.83,20.7c1.29,1.08,3.26.16,3.26-1.53v-20.7c0-1.1-.89-1.99-1.99-1.99h-24.83c-1.86,0-2.7,2.32-1.27,3.51"/><path d="M4232.19,214.05c1.25-1.25.37-3.39-1.4-3.39h-17.02l-.25-.68v-45.91c0-1.1-.89-1.99-1.99-1.99h-24.72l-.4.32-7.3,5.96c-.91.74-.98,2.11-.15,2.94l6.86,6.85c.37.37.58.88.58,1.41v89.26c0,1.6,1.8,2.55,3.12,1.63l23.13-16.07c.53-.37.85-.98.85-1.63v-20.64l.25.34,18.42-18.41Z"/><path d="M4002.9,165.53l-12.99,25.61c-.29.56-.29,1.23,0,1.79l39.65,78.53c.34.67,1.02,1.09,1.77,1.09h25.99c1.48,0,2.44-1.56,1.77-2.88l-52.65-104.14c-.73-1.45-2.81-1.45-3.54,0"/><path d="M3956.93,272.56h23.89c1.48,0,2.44-1.56,1.77-2.88l-11.93-23.59c-.73-1.45-2.81-1.45-3.54,0l-11.97,23.59c-.67,1.32.29,2.89,1.77,2.89"/><path d="M3861.47,161.98l-.4.32-7.29,5.96c-.91.74-.98,2.11-.15,2.94l6.86,6.86c.37.37.58.88.58,1.4v89.26c0,1.6,1.8,2.55,3.12,1.63l23.13-16.07c.53-.37.85-.98.85-1.63v-88.69c0-1.1-.89-1.99-1.99-1.99h-24.72Z"/></svg>
+    </div>
+
+    <div class="hdr-row">
+      <div>
+        <div class="title-wrap">
+          <span class="title-display" id="titleDisplay">Gestão de Demandas</span>
+          <input class="title-input" id="titleInput" type="text" onblur="saveTitleEdit()" onkeydown="if(event.key==='Enter')saveTitleEdit()"/>
+          <button class="icon-btn" onclick="startTitleEdit()" title="Editar título">
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M8.5 1.5l2 2-7 7H1.5v-2l7-7z" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+        <div class="sub" id="sub">—</div>
+      </div>
+      <div class="hdr-btns">
+        <button class="pill-btn" id="btnHide" onclick="toggleHide()">
+          <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M1 6.5s2-4 5.5-4 5.5 4 5.5 4-2 4-5.5 4-5.5-4-5.5-4z" stroke="currentColor" stroke-width="1.1"/><line x1="2" y1="11" x2="11" y2="2" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg>
+          Ocultar concluídas
+        </button>
+        <!-- Theme: dark=sun, light=moon -->
+        <button class="pill-btn" id="btnTheme" onclick="toggleTheme()">
+          <svg id="themeIcon" width="14" height="14" viewBox="0 0 14 14" fill="none">
+            <circle cx="7" cy="7" r="2.6" stroke="currentColor" stroke-width="1.1"/>
+            <line x1="7" y1=".5" x2="7" y2="2" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/>
+            <line x1="7" y1="12" x2="7" y2="13.5" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/>
+            <line x1=".5" y1="7" x2="2" y2="7" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/>
+            <line x1="12" y1="7" x2="13.5" y2="7" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/>
+            <line x1="2.4" y1="2.4" x2="3.5" y2="3.5" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/>
+            <line x1="10.5" y1="10.5" x2="11.6" y2="11.6" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/>
+            <line x1="11.6" y1="2.4" x2="10.5" y2="3.5" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/>
+            <line x1="3.5" y1="10.5" x2="2.4" y2="11.6" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/>
+          </svg>
+          <span id="themeLbl">Claro</span>
+        </button>
+        <button class="pill-btn" onclick="openTeam()" title="Editar time">
+          <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><circle cx="5" cy="4" r="2" stroke="currentColor" stroke-width="1.1"/><path d="M1 11c0-2.2 1.8-4 4-4s4 1.8 4 4" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/><line x1="10" y1="4" x2="10" y2="8" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/><line x1="8" y1="6" x2="12" y2="6" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg>
+          Time
+        </button>
+        <button class="btn-i" onclick="openTut()" title="Como compartilhar">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="6" stroke="currentColor" stroke-width="1.1"/><line x1="7" y1="6.5" x2="7" y2="10" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="7" cy="4.2" r=".8" fill="currentColor"/></svg>
+        </button>
+        <button class="pill-btn" onclick="openLog()" id="btnLog" title="Log de atividades">
+          <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><rect x="1.5" y="1.5" width="10" height="10" rx="2" stroke="currentColor" stroke-width="1.1"/><line x1="4" y1="4.5" x2="9" y2="4.5" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/><line x1="4" y1="6.5" x2="9" y2="6.5" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/><line x1="4" y1="8.5" x2="7" y2="8.5" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg>
+          Log
+        </button>
+        <button class="btn-acc" onclick="openModal(null)">+ Nova</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ BODY ═══ -->
+<div class="body">
+  <div class="stats" id="stats"></div>
+
+  <!-- filter bar -->
+  <div class="filter-bar">
+    <!-- row 1: CASAS bubble + search -->
+    <div class="filter-row" id="filterRow1">
+      <div class="fgroup" id="fgroupCat">
+        <button class="fgroup-label" onclick="toggleCatOpen()">
+          CASAS
+          <span class="fgroup-arr">
+            <svg width="11" height="11" viewBox="0 0 11 11" fill="none"><path d="M1.5 3.5l4 4 4-4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </span>
+        </button>
+        <div class="fgroup-div"></div>
+        <div class="fpills" id="catPills"></div>
+      </div>
+      <div id="catChip"></div>
+      <div class="search-wrap" id="srchWrap">
+        <button class="search-icon-btn" onclick="toggleSearch()" title="Buscar">
+          <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><circle cx="5.5" cy="5.5" r="4" stroke="currentColor" stroke-width="1.2"/><line x1="8.5" y1="8.5" x2="11.5" y2="11.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+        </button>
+        <input class="search-inp" id="srch" type="search" placeholder="Buscar projeto..." oninput="render()" onblur="if(!this.value)setTimeout(()=>{if(srchOpen)toggleSearch()},150)"/>
+      </div>
+    </div>
+    <!-- row 2: TIME bubble -->
+    <div class="filter-row" id="filterRow2">
+      <div class="fgroup" id="fgroupResp">
+        <button class="fgroup-label" onclick="toggleRespOpen()">
+          TIME
+          <span class="fgroup-arr">
+            <svg width="11" height="11" viewBox="0 0 11 11" fill="none"><path d="M1.5 3.5l4 4 4-4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </span>
+        </button>
+        <div class="fgroup-div"></div>
+        <div class="fpills" id="respPills"></div>
+      </div>
+      <div id="respChip"></div>
+    </div>
+  </div>
+
+  <div id="taskList"></div>
+</div>
+
+<!-- ═══ TASK MODAL ═══ -->
+<div class="overlay hidden" id="taskOverlay" onclick="if(event.target===this)closeTask()">
+  <div class="modal">
+    <h2 id="taskModalTitle">Nova demanda</h2>
+    <input type="hidden" id="eId"/>
+    <div class="field"><label>Título</label><input type="text" id="fTitle" placeholder="Nome do projeto…"/></div>
+    <div class="field"><label>Descrição</label><textarea id="fDesc" rows="2" placeholder="Detalhes…"></textarea></div>
+    <div class="field"><label>Categoria</label><select id="fCat"></select></div>
+    <div class="field">
+      <label>Responsáveis</label>
+      <div class="multi-wrap" id="multiWrap" onclick="toggleDrop()"></div>
+      <div class="multi-dropdown" id="multiDrop"></div>
+    </div>
+    <div class="field"><label>Status</label>
+      <select id="fStatus"><option value="pendente">Pendente</option><option value="em andamento">Em andamento</option><option value="concluído">Concluído</option></select>
+    </div>
+    <div class="field"><label>Data de entrega</label><input type="date" id="fDate"/></div>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeTask()">Cancelar</button>
+      <button class="btn-save" onclick="saveTask()">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ TEAM MODAL ═══ -->
+<div class="overlay hidden" id="teamOverlay" onclick="if(event.target===this)closeTeam()">
+  <div class="modal">
+    <h2>Editar time</h2>
+    <p style="font-size:13px;color:var(--txs);margin-bottom:16px;line-height:1.5">Renomeie, adicione ou remova membros. Clique no avatar para editar cor e ícone.</p>
+    <div class="team-list" id="teamList"></div>
+    <button class="btn-add-member" onclick="addMember()">+ Adicionar membro</button>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeTeam()">Fechar</button>
+      <button class="btn-save" onclick="saveTeam()">Salvar time</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ AVATAR EDITOR ═══ -->
+<div class="overlay hidden" id="avOverlay" onclick="if(event.target===this)closeAv()">
+  <div class="modal" style="max-width:360px">
+    <h2>Editar avatar</h2>
+    <div class="av-preview-wrap">
+      <div class="av-preview-lg" id="avPreviewLg"></div>
+    </div>
+    <div class="field">
+      <label>Cor</label>
+      <div class="color-swatches" id="colorSwatches"></div>
+      <input type="color" id="customColor" oninput="setAvColor(this.value)" style="width:100%;height:36px;border-radius:8px;border:1px solid var(--bord);cursor:pointer;padding:2px 4px;background:var(--surf2)"/>
+    </div>
+    <div class="field">
+      <label>Ícone (SVG opcional)</label>
+      <div class="upload-svg-row">
+        <button class="btn-upload" onclick="document.getElementById('svgUpload').click()">
+          <svg width="13" height="13" viewBox="0 0 13 13" fill="none" style="margin-right:5px;vertical-align:middle"><path d="M6.5 9V4M4 6.5l2.5-2.5 2.5 2.5" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/><rect x="1" y="1" width="11" height="11" rx="3" stroke="currentColor" stroke-width="1.1"/></svg>
+          Upload SVG
+        </button>
+        <button class="btn-remove-svg" id="removeSvgBtn" onclick="removeAvSvg()" style="display:none">Remover</button>
+      </div>
+      <input type="file" id="svgUpload" accept=".svg,image/svg+xml" style="display:none" onchange="handleSvg(event)"/>
+    </div>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeAv()">Cancelar</button>
+      <button class="btn-save" onclick="saveAv()">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ TUTORIAL MODAL ═══ -->
+<div class="overlay hidden" id="tutOverlay" onclick="if(event.target===this)closeTut()">
+  <div class="modal" style="max-width:500px">
+    <h2>Como o time todo acessa</h2>
+    <p style="font-size:13px;color:var(--txs);margin-bottom:20px;line-height:1.5">Este gerenciador vive dentro do Claude.ai. Siga os passos para que todos vejam e editem as mesmas demandas em tempo real.</p>
+    <div class="tut-step"><div class="tut-num">1</div><div class="tut-body"><h3>Conta no Claude.ai</h3><p>Cada pessoa precisa ter uma conta em <code>claude.ai</code>. O plano gratuito funciona.</p></div></div>
+    <div class="tut-step"><div class="tut-num">2</div><div class="tut-body"><h3>Copie a URL desta conversa</h3><p>No navegador, copie o endereço completo — formato <code>claude.ai/chat/xxxx…</code></p></div></div>
+    <div class="tut-step"><div class="tut-num">3</div><div class="tut-body"><h3>Mande no grupo do time</h3><p>Envie o link pelo WhatsApp ou e-mail. Quem clicar e tiver conta abrirá o mesmo gerenciador.</p></div></div>
+    <div class="tut-step"><div class="tut-num">4</div><div class="tut-body"><h3>Dados compartilhados</h3><p>Checks, edições e novas demandas ficam visíveis para todos — sem arquivo, sem atualização manual.</p></div></div>
+    <div class="tut-sep"></div>
+    <div class="tut-note">💡 <strong>Dica:</strong> fixe o link no grupo do WhatsApp como mensagem fixada para acesso rápido diário.</div>
+    <div class="modal-btns" style="margin-top:20px"><button class="btn-save" style="flex:1" onclick="closeTut()">Entendido</button></div>
+  </div>
+</div>
+
+<!-- ═══ LOG MODAL ═══ -->
+<div class="overlay hidden" id="logOverlay" onclick="if(event.target===this)closeLog()">
+  <div class="modal" style="max-width:480px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px">
+      <h2 style="margin:0">Log de atividades</h2>
+      <span id="logCount" style="font-size:11px;color:var(--txt)"></span>
+    </div>
+    <div class="log-list" id="logList"></div>
+    <button class="log-clear" onclick="clearLog()" title="Limpar todo o histórico">Limpar histórico</button>
+    <div class="modal-btns" style="margin-top:12px">
+      <button class="btn-save" style="flex:1" onclick="closeLog()">Fechar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const CATS=['NSCO','CIDADE','EVENTOS','OUTROS'];
+const SCYCLE=['pendente','em andamento','concluído'];
+const PALETTE=['#FF6B6B','#FF9F43','#F9CA24','#6AB04C','#4ECDC4','#45B7D1','#0A84FF','#BF5AF2','#FF453A','#636E72'];
+
+let team=[
+  {name:'Luiza',color:'#FF6B6B',svg:null},
+  {name:'Vitão',color:'#FF9F43',svg:null},
+  {name:'Thiago',color:'#45B7D1',svg:null},
+  {name:'Pedro',color:'#6AB04C',svg:null},
+  {name:'Marcela',color:'#BF5AF2',svg:null},
+  {name:'Marcelo',color:'#0A84FF',svg:null},
+  {name:'Pedro Melo',color:'#4ECDC4',svg:null},
+];
+
+let tasks=[
+  {id:1,title:'SWLX Digitais Templates e Interno',category:'NSCO',description:'Ceno Sinalização — Start 02/03.',responsible:['Luiza'],dueDate:'2025-03-02',status:'em andamento'},
+  {id:2,title:'SWLX Templates Motion Interno',category:'NSCO',description:'Start 02/03. Podendo alterar.',responsible:['Vitão'],dueDate:'2025-03-02',status:'em andamento'},
+  {id:3,title:'Fiat 50 anos Funcionários',category:'NSCO',description:'',responsible:['Vitão'],dueDate:'2025-03-20',status:'pendente'},
+  {id:4,title:'Átrio Festival',category:'NSCO',description:'',responsible:['Luiza'],dueDate:'2025-03-23',status:'pendente'},
+  {id:5,title:'XP Concorrência',category:'NSCO',description:'',responsible:['Vitão','Pedro Melo'],dueDate:'2025-03-24',status:'pendente'},
+  {id:6,title:'Arena Brasileira / Drogaria SP',category:'NSCO',description:'',responsible:['Luiza','Marcela'],dueDate:'2025-03-27',status:'pendente'},
+  {id:7,title:'Bradesco + Cidade',category:'NSCO',description:'',responsible:['Marcelo'],dueDate:'2025-03-26',status:'pendente'},
+  {id:8,title:'Syngenta GTEC Integração',category:'NSCO',description:'',responsible:['Marcelo'],dueDate:'2025-06-13',status:'pendente'},
+  {id:9,title:'CIDADE JUNINA CENO',category:'CIDADE',description:'',responsible:['Thiago'],dueDate:'2025-03-13',status:'pendente'},
+  {id:10,title:'CIDADE JUNINA LP AJUSTES',category:'CIDADE',description:'',responsible:['Thiago'],dueDate:'',status:'pendente'},
+  {id:11,title:'CIDADE JUNINA GUIDE',category:'CIDADE',description:'',responsible:['Pedro','Thiago'],dueDate:'2025-03-16',status:'pendente'},
+  {id:12,title:'CIDADE JUNINA Pré-Venda',category:'CIDADE',description:'',responsible:['Thiago'],dueDate:'2025-03-18',status:'pendente'},
+  {id:13,title:'CIDADE JUNINA PEÇAS',category:'CIDADE',description:'Sempre',responsible:['Thiago'],dueDate:'',status:'em andamento'},
+  {id:14,title:'RODA Ajustes',category:'EVENTOS',description:'',responsible:['Thiago'],dueDate:'2025-03-13',status:'pendente'},
+  {id:15,title:'CrossHouse IDV',category:'EVENTOS',description:'',responsible:['Thiago','Pedro'],dueDate:'',status:'pendente'},
+];
+
+let dark=true,hideDone=false,fCat='CASAS',fResp='TIME';
+let appTitle='Gestão de Demandas';
+let collapsed={NSCO:false,CIDADE:false,EVENTOS:false,OUTROS:false};
+let selectedResp=[];
+let editingAvIdx=null;
+let avDraftColor='',avDraftSvg=null;
+let catOpen=true,respOpen=true,srchOpen=false;
+let log=[];
+
+// ── utils ─────────────────────────────────────────
+function today(){const d=new Date();d.setHours(0,0,0,0);return d;}
+function parseLocalDate(s){const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d);}
+function isDueToday(d,s){
+  if(!d||s==='concluído')return false;
+  const due=parseLocalDate(d);
+  const t=today();
+  return due.getTime()===t.getTime();
+}
+function fmtDate(d){if(!d)return null;const[y,m,day]=d.split('-');return`${day}/${m}/${y}`;}
+function memberOf(name){return team.find(m=>m.name===name)||{name,color:'#888',svg:null};}
+function avInits(name){return(name||'?').split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();}
+
+function avHTML(name,sz,surfColor){
+  const m=memberOf(name);
+  const border=surfColor?`border-color:${surfColor}`:'border-color:var(--surf)';
+  if(m.svg){
+    return`<div class="av" style="width:${sz}px;height:${sz}px;background:${m.color};${border}" onclick="openAvForName('${name.replace(/'/g,"\\'")}')">
+      <img src="${m.svg}" style="width:100%;height:100%;object-fit:cover"/>
+    </div>`;
+  }
+  return`<div class="av" style="width:${sz}px;height:${sz}px;font-size:${Math.round(sz*.36)}px;background:${m.color};${border}" onclick="openAvForName('${name.replace(/'/g,"\\'")}')">
+    ${avInits(name)}
+  </div>`;
+}
+
+// ── persist ───────────────────────────────────────
+async function persist(){
+  try{await window.storage.set('dem-v5',JSON.stringify({tasks,team,dark,appTitle,collapsed,fCat,fResp,log,catOpen,respOpen}),true);}catch(_){}
+}
+async function load(){
+  try{
+    const r=await window.storage.get('dem-v5',true);
+    if(r&&r.value){
+      const p=JSON.parse(r.value);
+      if(p.tasks)tasks=p.tasks.map(t=>({...t,responsible:Array.isArray(t.responsible)?t.responsible:[t.responsible].filter(Boolean)}));
+      if(p.team)team=p.team.map(m=>typeof m==='string'?{name:m,color:'#888',svg:null}:m);
+      if(typeof p.dark==='boolean')dark=p.dark;
+      if(p.appTitle)appTitle=p.appTitle;
+      if(p.collapsed)collapsed={...collapsed,...p.collapsed};
+      if(p.fCat)fCat=p.fCat;
+      if(p.fResp)fResp=p.fResp;
+      if(p.log)log=p.log;
+      if(typeof p.catOpen==='boolean')catOpen=p.catOpen;
+      if(typeof p.respOpen==='boolean')respOpen=p.respOpen;
+    }
+  }catch(_){}
+  document.getElementById('titleDisplay').textContent=appTitle;
+  if(log.length){const btn=document.getElementById('btnLog');if(btn)btn.style.color='var(--acc)';}
+  applyTheme();buildFilters();render();
+}
+
+// ── theme ─────────────────────────────────────────
+function applyTheme(){
+  document.body.className=dark?'':'light';
+  const ic=document.getElementById('themeIcon');
+  document.getElementById('themeLbl').textContent=dark?'Claro':'Escuro';
+  // dark mode → show sun (to switch to light); light mode → show moon
+  if(dark){
+    ic.innerHTML=`<circle cx="7" cy="7" r="2.6" stroke="currentColor" stroke-width="1.1"/>
+      <line x1="7" y1=".5" x2="7" y2="2" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/>
+      <line x1="7" y1="12" x2="7" y2="13.5" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/>
+      <line x1=".5" y1="7" x2="2" y2="7" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/>
+      <line x1="12" y1="7" x2="13.5" y2="7" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/>
+      <line x1="2.4" y1="2.4" x2="3.5" y2="3.5" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/>
+      <line x1="10.5" y1="10.5" x2="11.6" y2="11.6" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/>
+      <line x1="11.6" y1="2.4" x2="10.5" y2="3.5" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/>
+      <line x1="3.5" y1="10.5" x2="2.4" y2="11.6" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/>`;
+  }else{
+    ic.innerHTML=`<path d="M8 2a5.5 5.5 0 1 0 4 4.5 4 4 0 0 1-4-4.5z" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"/>`;
+  }
+}
+function toggleTheme(){dark=!dark;applyTheme();persist();}
+
+// ── editable title ────────────────────────────────
+function startTitleEdit(){
+  const d=document.getElementById('titleDisplay');
+  const i=document.getElementById('titleInput');
+  i.value=appTitle;
+  d.style.display='none';
+  i.style.display='block';
+  i.focus();i.select();
+}
+function saveTitleEdit(){
+  const i=document.getElementById('titleInput');
+  const d=document.getElementById('titleDisplay');
+  const v=i.value.trim()||'Gestão de Demandas';
+  appTitle=v;
+  d.textContent=v;
+  i.style.display='none';
+  d.style.display='';
+  persist();
+}
+
+// ── hide done toggle ──────────────────────────────
+function toggleHide(){
+  hideDone=!hideDone;
+  const b=document.getElementById('btnHide');
+  b.className='pill-btn'+(hideDone?' on':'');
+  b.innerHTML=hideDone
+    ?`<svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M1 6.5s2-4 5.5-4 5.5 4 5.5 4-2 4-5.5 4-5.5-4-5.5-4z" stroke="currentColor" stroke-width="1.1"/></svg> Ver concluídas`
+    :`<svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M1 6.5s2-4 5.5-4 5.5 4 5.5 4-2 4-5.5 4-5.5-4-5.5-4z" stroke="currentColor" stroke-width="1.1"/><line x1="2" y1="11" x2="11" y2="2" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg> Ocultar concluídas`;
+  render();
+}
+
+// ── filter bar ────────────────────────────────────
+function toggleCatOpen(){
+  catOpen=!catOpen;
+  const g=document.getElementById('fgroupCat');
+  const pills=document.getElementById('catPills');
+  g.classList.toggle('closed',!catOpen);
+  pills.classList.toggle('closed',!catOpen);
+  buildCatChip();
+}
+function toggleRespOpen(){
+  respOpen=!respOpen;
+  const g=document.getElementById('fgroupResp');
+  const pills=document.getElementById('respPills');
+  g.classList.toggle('closed',!respOpen);
+  pills.classList.toggle('closed',!respOpen);
+  buildRespChip();
+}
+function toggleSearch(){
+  srchOpen=!srchOpen;
+  const wrap=document.getElementById('srchWrap');
+  const inp=document.getElementById('srch');
+  wrap.classList.toggle('open',srchOpen);
+  if(srchOpen){setTimeout(()=>inp.focus(),60);}
+  else{inp.value='';render();}
+}
+
+function buildFilters(){
+  // category pills
+  const cp=document.getElementById('catPills');
+  cp.innerHTML=CATS.map(c=>`<button class="fp${fCat===c?' on':''}" onclick="setCat('${c}')">${c}</button>`).join('');
+  const gc=document.getElementById('fgroupCat');
+  gc.classList.toggle('closed',!catOpen);
+  cp.classList.toggle('closed',!catOpen);
+  gc.classList.toggle('has-sel',fCat!=='CASAS');
+  buildCatChip();
+
+  // resp pills
+  const rp=document.getElementById('respPills');
+  rp.innerHTML=team.map(m=>{
+    const av=avHTML(m.name,16,'var(--surf)');
+    return`<button class="fp${fResp===m.name?' on':''}" onclick="setResp('${m.name.replace(/'/g,"\\'")}')"><span style="display:flex;align-items:center;gap:4px;pointer-events:none">${av}${m.name.split(' ')[0]}</span></button>`;
+  }).join('');
+  const gr=document.getElementById('fgroupResp');
+  gr.classList.toggle('closed',!respOpen);
+  rp.classList.toggle('closed',!respOpen);
+  gr.classList.toggle('has-sel',fResp!=='TIME');
+  buildRespChip();
+}
+
+function buildCatChip(){
+  const el=document.getElementById('catChip');
+  const gc=document.getElementById('fgroupCat');
+  if(!catOpen && fCat!=='CASAS'){
+    el.innerHTML=`<span class="sel-chip">${fCat}<button class="chip-clear" onclick="setCat('CASAS')" title="Limpar">×</button></span>`;
+    gc.classList.add('has-sel');
+  }else{
+    el.innerHTML='';
+    gc.classList.toggle('has-sel',fCat!=='CASAS');
+  }
+}
+function buildRespChip(){
+  const el=document.getElementById('respChip');
+  const gr=document.getElementById('fgroupResp');
+  if(!respOpen && fResp!=='TIME'){
+    const m=memberOf(fResp);
+    const av=avHTML(fResp,18,'rgba(255,255,255,.2)');
+    el.innerHTML=`<span class="sel-chip" style="background:${m.color}">${av}<span style="margin-left:2px">${fResp.split(' ')[0]}</span><button class="chip-clear" onclick="setResp('TIME')" title="Limpar">×</button></span>`;
+    gr.classList.add('has-sel');
+  }else{
+    el.innerHTML='';
+    gr.classList.toggle('has-sel',fResp!=='TIME');
+  }
+}
+
+function setCat(c){fCat=(fCat===c?'CASAS':c);buildFilters();render();}
+function setResp(r){fResp=(fResp===r?'TIME':r);buildFilters();render();}
+
+// ── section collapse ──────────────────────────────
+function toggleCat(cat){
+  collapsed[cat]=!collapsed[cat];
+  persist();render();
+}
+
+// ── render ────────────────────────────────────────
+function render(){
+  const q=(document.getElementById('srch').value||'').toLowerCase();
+  const fil=tasks.filter(t=>{
+    if(hideDone&&t.status==='concluído')return false;
+    if(fCat!=='CASAS'&&t.category!==fCat)return false;
+    if(fResp!=='TIME'&&!(t.responsible||[]).includes(fResp))return false;
+    if(q&&!t.title.toLowerCase().includes(q)&&!(t.description||'').toLowerCase().includes(q))return false;
+    return true;
+  });
+  const tot=tasks.length,don=tasks.filter(t=>t.status==='concluído').length;
+  const pend=tasks.filter(t=>t.status==='pendente').length;
+  const due=tasks.filter(t=>isDueToday(t.dueDate,t.status)).length;
+  document.getElementById('sub').textContent=`${don}/${tot} concluídas${due>0?` · ${due} com entrega hoje/atrasada`:' · tudo em dia'}`;
+  document.getElementById('stats').innerHTML=[
+    ['Total',tot,'var(--tx)'],['Concluídas',don,'var(--grn)'],
+    ['Pendentes',pend,'var(--org)'],['Vencendo',due,due?'var(--red)':'var(--txt)']
+  ].map(([l,v,c])=>`<div class="sc"><div class="sl">${l}</div><div class="sv" style="color:${c}">${v}</div></div>`).join('');
+
+  const grp={};
+  CATS.forEach(c=>{const its=fil.filter(t=>t.category===c);if(its.length)grp[c]=its;});
+  const el=document.getElementById('taskList');
+  if(!Object.keys(grp).length){el.innerHTML='<div style="text-align:center;padding:60px 0;color:var(--txt);font-size:14px">Nenhuma demanda encontrada.</div>';return;}
+
+  el.innerHTML=Object.entries(grp).map(([cat,its])=>{
+    const dc=its.filter(t=>t.status==='concluído').length;
+    const isOpen=!collapsed[cat];
+    const arrowCls=isOpen?'open':'closed';
+    return`<div class="cat-sec">
+      <div class="cat-hdr" onclick="toggleCat('${cat}')">
+        <span class="cat-lbl">${cat}</span>
+        <span class="cat-cnt">${dc}/${its.length}</span>
+        <div class="cat-line"></div>
+        <span class="cat-arrow ${arrowCls}">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M3 5l4 4 4-4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </span>
+      </div>
+      <div class="cat-body${isOpen?'':' collapsed'}">${its.map(cardHTML).join('')}</div>
+    </div>`;
+  }).join('');
+}
+
+function cardHTML(t){
+  const done=t.status==='concluído',prog=t.status==='em andamento';
+  const sc=done?'var(--grn)':prog?'var(--acc)':'var(--org)';
+  const chkIn=done
+    ?`<svg width="11" height="11" viewBox="0 0 11 11" fill="none"><path d="M1.5 5.5l3 3 5-5" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+    :prog?'<div class="chk-dot"></div>':'';
+  const pill=done?'<span class="spill sp-done">Concluído</span>':prog?'<span class="spill sp-prog">Em andamento</span>':'<span class="spill sp-pend">Pendente</span>';
+  const resp=Array.isArray(t.responsible)?t.responsible:[t.responsible].filter(Boolean);
+  const avs=resp.map(n=>avHTML(n,22,'')).join('');
+  const names=resp.length>2?resp[0].split(' ')[0]+` +${resp.length-1}`:resp.map(n=>n.split(' ')[0]).join(', ');
+
+  // date: normal text unless due today or overdue
+  let dateHtml='';
+  if(t.dueDate){
+    if(isDueToday(t.dueDate,t.status)){
+      dateHtml=`<span style="display:flex;align-items:center;gap:3px;font-size:12px;color:var(--red)">
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M6 1.5L11 10.5H1L6 1.5z" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"/><line x1="6" y1="5.5" x2="6" y2="7.5" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/><circle cx="6" cy="9" r=".6" fill="currentColor"/></svg>
+        ${fmtDate(t.dueDate)}
+      </span>`;
+    }else{
+      dateHtml=`<span style="font-size:12px;color:var(--txt)">${fmtDate(t.dueDate)}</span>`;
+    }
+  }
+
+  // icon buttons — pencil and trash, no emojis
+  const editIco=`<svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M9 1.5l2.5 2.5-7.5 7.5H1.5v-2.5l7.5-7.5z" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"/></svg>`;
+  const delIco=`<svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M2 3.5h9M5 3.5V2h3v1.5M5 6v4M8 6v4M3 3.5l.5 7h6l.5-7" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+
+  return`<div class="card${done?' done-card':''}">
+    <div class="card-row">
+      <button class="chk${done?' s-done':prog?' s-prog':''}" style="border-color:${sc};${done?`background:${sc}`:'background:transparent'}" onclick="toggleStat(${t.id})">${chkIn}</button>
+      <div class="card-body">
+        <div class="title-row"><span class="card-title">${t.title}</span>${pill}</div>
+        ${t.description?`<div class="card-desc">${t.description}</div>`:''}
+        <div class="card-meta">
+          <div style="display:flex;align-items:center;gap:4px">
+            <div class="avatars">${avs}</div>
+            <span class="resp-names">${names}</span>
+          </div>
+          ${dateHtml}
+        </div>
+      </div>
+      <div class="card-acts">
+        <button class="act" onclick="openModal(${t.id})" title="Editar">${editIco}</button>
+        <button class="act" onclick="delTask(${t.id})" title="Remover">${delIco}</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+// ── log ───────────────────────────────────────────
+const LOG_COLORS={create:'var(--grn)',edit:'var(--acc)',status:'var(--org)',delete:'var(--red)',team:'var(--pur)'};
+function addLog(type,msg){
+  const now=new Date();
+  const ts=now.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+' '+now.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+  log.unshift({type,msg,ts});
+  if(log.length>200)log=log.slice(0,200);
+  // update badge
+  const btn=document.getElementById('btnLog');
+  if(btn)btn.style.color='var(--acc)';
+}
+function openLog(){
+  const list=document.getElementById('logList');
+  document.getElementById('logCount').textContent=log.length?`${log.length} entradas`:'';
+  if(!log.length){
+    list.innerHTML='<div class="log-empty">Nenhuma atividade registrada ainda.</div>';
+  }else{
+    list.innerHTML=log.map(e=>`
+      <div class="log-entry">
+        <div class="log-dot" style="background:${LOG_COLORS[e.type]||'var(--txt)'}"></div>
+        <div class="log-msg">${e.msg}</div>
+        <div class="log-ts">${e.ts}</div>
+      </div>`).join('');
+  }
+  document.getElementById('logOverlay').classList.remove('hidden');
+}
+function closeLog(){document.getElementById('logOverlay').classList.add('hidden');}
+function clearLog(){
+  if(!confirm('Limpar todo o histórico?'))return;
+  log=[];persist();
+  document.getElementById('logList').innerHTML='<div class="log-empty">Nenhuma atividade registrada ainda.</div>';
+  document.getElementById('logCount').textContent='';
+  const btn=document.getElementById('btnLog');
+  if(btn)btn.style.color='';
+}
+
+function toggleStat(id){
+  const prev=tasks.find(t=>t.id===id);
+  tasks=tasks.map(t=>{if(t.id!==id)return t;const i=SCYCLE.indexOf(t.status);return{...t,status:SCYCLE[(i+1)%3]};});
+  const next=tasks.find(t=>t.id===id);
+  const labels={'pendente':'Pendente','em andamento':'Em andamento','concluído':'Concluído'};
+  addLog('status',`"${next.title}" mudou de <b>${labels[prev.status]}</b> para <b>${labels[next.status]}</b>`);
+  persist();render();
+}
+function delTask(id){
+  const t=tasks.find(x=>x.id===id);
+  if(!confirm(`Remover "${t?.title}"?`))return;
+  addLog('delete',`Tarefa removida: "${t?.title}"`);
+  tasks=tasks.filter(x=>x.id!==id);persist();render();
+}
+
+// ── task modal ────────────────────────────────────
+function openModal(id){
+  const t=id?tasks.find(x=>x.id===id):null;
+  document.getElementById('taskModalTitle').textContent=t?'Editar demanda':'Nova demanda';
+  document.getElementById('eId').value=t?t.id:'';
+  document.getElementById('fTitle').value=t?t.title:'';
+  document.getElementById('fDesc').value=t?t.description:'';
+  document.getElementById('fDate').value=t?t.dueDate:'';
+  document.getElementById('fStatus').value=t?t.status:'pendente';
+  document.getElementById('fCat').innerHTML=CATS.map(c=>`<option${t&&t.category===c?' selected':''}>${c}</option>`).join('');
+  selectedResp=t?[...(Array.isArray(t.responsible)?t.responsible:[t.responsible].filter(Boolean))]:[];
+  renderMulti();
+  document.getElementById('taskOverlay').classList.remove('hidden');
+}
+function closeTask(){document.getElementById('taskOverlay').classList.add('hidden');}
+
+function renderMulti(){
+  const wrap=document.getElementById('multiWrap');
+  const drop=document.getElementById('multiDrop');
+  wrap.innerHTML=selectedResp.length
+    ?selectedResp.map(n=>`<span class="chip">${avInits(n)} ${n.split(' ')[0]}<button class="chip-x" onclick="rmResp('${n.replace(/'/g,"\\'")}');event.stopPropagation()">×</button></span>`).join('')
+    :'<span style="color:var(--txt);font-size:13px;padding:3px 2px">Selecionar responsáveis…</span>';
+  drop.innerHTML=team.map(m=>`<div class="mopt${selectedResp.includes(m.name)?' sel':''}" onclick="togResp('${m.name.replace(/'/g,"\\'")}')">
+    <div class="mopt-check">${selectedResp.includes(m.name)?'<svg width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M1.5 5l2.5 2.5 5-5" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>':''}</div>
+    ${avHTML(m.name,22,'')} ${m.name}
+  </div>`).join('');
+}
+function toggleDrop(){const d=document.getElementById('multiDrop');d.className='multi-dropdown'+(d.classList.contains('open')?'':' open');}
+function togResp(n){selectedResp=selectedResp.includes(n)?selectedResp.filter(x=>x!==n):[...selectedResp,n];renderMulti();}
+function rmResp(n){selectedResp=selectedResp.filter(x=>x!==n);renderMulti();}
+document.addEventListener('click',e=>{
+  const d=document.getElementById('multiDrop');
+  const w=document.getElementById('multiWrap');
+  if(d&&!d.contains(e.target)&&w&&!w.contains(e.target))d.className='multi-dropdown';
+});
+
+function saveTask(){
+  const title=document.getElementById('fTitle').value.trim();if(!title)return;
+  const id=document.getElementById('eId').value;
+  const task={id:id?parseInt(id):Date.now(),title,
+    description:document.getElementById('fDesc').value,
+    category:document.getElementById('fCat').value,
+    responsible:selectedResp.length?selectedResp:[team[0]?team[0].name:'—'],
+    status:document.getElementById('fStatus').value,
+    dueDate:document.getElementById('fDate').value};
+  if(id){
+    const old=tasks.find(t=>t.id===parseInt(id));
+    const changes=[];
+    if(old.title!==task.title)changes.push(`título: "${old.title}" → "${task.title}"`);
+    if(old.status!==task.status)changes.push(`status: ${old.status} → ${task.status}`);
+    if(old.category!==task.category)changes.push(`categoria: ${old.category} → ${task.category}`);
+    if((old.dueDate||'')!==(task.dueDate||''))changes.push(`data: ${old.dueDate||'—'} → ${task.dueDate||'—'}`);
+    if(JSON.stringify(old.responsible)!==JSON.stringify(task.responsible))changes.push(`responsáveis: ${old.responsible.join(', ')} → ${task.responsible.join(', ')}`);
+    addLog('edit',`"${task.title}" editada${changes.length?' · '+changes.join(' · '):''}`);
+    tasks=tasks.map(t=>t.id===parseInt(id)?task:t);
+  }else{
+    addLog('create',`Nova tarefa criada: "${task.title}" [${task.category}] → ${task.responsible.join(', ')}`);
+    tasks=[...tasks,task];
+  }
+  persist();closeTask();render();
+}
+
+// ── team modal ────────────────────────────────────
+let draftTeam=[];
+function openTeam(){draftTeam=team.map(m=>({...m}));renderTeamList();document.getElementById('teamOverlay').classList.remove('hidden');}
+function closeTeam(){document.getElementById('teamOverlay').classList.add('hidden');}
+function renderTeamList(){
+  document.getElementById('teamList').innerHTML=draftTeam.map((m,i)=>`
+    <div class="team-item">
+      <div style="cursor:pointer;flex-shrink:0" onclick="openAvEdit(${i},'team')">
+        ${m.svg
+          ?`<div style="width:32px;height:32px;border-radius:50%;background:${m.color};overflow:hidden;border:1.5px solid var(--bord)"><img src="${m.svg}" style="width:100%;height:100%;object-fit:cover"/></div>`
+          :`<div style="width:32px;height:32px;border-radius:50%;background:${m.color};display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;border:1.5px solid var(--bord)">${avInits(m.name)}</div>`
+        }
+      </div>
+      <input type="text" value="${m.name.replace(/"/g,'&quot;')}" oninput="draftTeam[${i}].name=this.value" placeholder="Nome"/>
+      <button class="team-del" onclick="draftTeam.splice(${i},1);renderTeamList()">×</button>
+    </div>`).join('');
+}
+function addMember(){draftTeam.push({name:'',color:PALETTE[draftTeam.length%PALETTE.length],svg:null});renderTeamList();setTimeout(()=>{const ins=document.querySelectorAll('.team-item input');if(ins.length)ins[ins.length-1].focus();},50);}
+function saveTeam(){
+  const newTeam=draftTeam.map(m=>({...m,name:m.name.trim()})).filter(m=>m.name);
+  const added=newTeam.filter(m=>!team.find(o=>o.name===m.name)).map(m=>m.name);
+  const removed=team.filter(o=>!newTeam.find(m=>m.name===o.name)).map(m=>m.name);
+  if(added.length)addLog('team',`Membro(s) adicionado(s): ${added.join(', ')}`);
+  if(removed.length)addLog('team',`Membro(s) removido(s): ${removed.join(', ')}`);
+  team=newTeam;persist();closeTeam();catOpen=false;respOpen=false;buildFilters();render();
+}
+
+// ── avatar editor ─────────────────────────────────
+let avEditContext='team'; // 'team' or direct
+function openAvForName(name){
+  const idx=team.findIndex(m=>m.name===name);
+  if(idx<0)return;
+  openAvEdit(idx,'direct');
+}
+function openAvEdit(idx,ctx){
+  editingAvIdx=idx;
+  avEditContext=ctx;
+  const m=(ctx==='team'?draftTeam:team)[idx];
+  avDraftColor=m.color;
+  avDraftSvg=m.svg||null;
+  // render swatches
+  document.getElementById('colorSwatches').innerHTML=PALETTE.map(c=>`
+    <div class="swatch${avDraftColor===c?' active':''}" style="background:${c}" onclick="setAvColor('${c}')"></div>`).join('');
+  document.getElementById('customColor').value=avDraftColor;
+  document.getElementById('removeSvgBtn').style.display=avDraftSvg?'':'none';
+  updateAvPreview();
+  document.getElementById('avOverlay').classList.remove('hidden');
+}
+function closeAv(){document.getElementById('avOverlay').classList.add('hidden');}
+function setAvColor(c){
+  avDraftColor=c;
+  document.getElementById('customColor').value=c;
+  document.querySelectorAll('.swatch').forEach(s=>{s.classList.toggle('active',s.style.background===c||s.style.backgroundColor===c);});
+  updateAvPreview();
+}
+function updateAvPreview(){
+  const m=(avEditContext==='team'?draftTeam:team)[editingAvIdx];
+  const el=document.getElementById('avPreviewLg');
+  el.style.background=avDraftColor;
+  if(avDraftSvg){el.innerHTML=`<img src="${avDraftSvg}" style="width:100%;height:100%;object-fit:cover"/>`;}
+  else{el.style.fontSize='28px';el.style.fontWeight='700';el.innerHTML=avInits(m.name);}
+}
+function removeAvSvg(){avDraftSvg=null;document.getElementById('removeSvgBtn').style.display='none';updateAvPreview();}
+function handleSvg(e){
+  const f=e.target.files[0];if(!f)return;
+  const reader=new FileReader();
+  reader.onload=ev=>{avDraftSvg=ev.target.result;document.getElementById('removeSvgBtn').style.display='';updateAvPreview();};
+  reader.readAsDataURL(f);
+}
+function saveAv(){
+  const arr=avEditContext==='team'?draftTeam:team;
+  arr[editingAvIdx]={...arr[editingAvIdx],color:avDraftColor,svg:avDraftSvg};
+  if(avEditContext==='direct'){persist();buildFilters();render();}
+  else{renderTeamList();}
+  closeAv();
+}
+
+// ── tutorial ──────────────────────────────────────
+function openTut(){document.getElementById('tutOverlay').classList.remove('hidden');}
+function closeTut(){document.getElementById('tutOverlay').classList.add('hidden');}
+
+// ── init ──────────────────────────────────────────
+load();
+</script>
+</body>
+</html>
